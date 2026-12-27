@@ -1,0 +1,14 @@
+# what make_app.py and the test script write
+/app/
+/dl/
+/emulatorjs/
+__pycache__/
+# never a game or a save in this repository
+*.gb
+*.gbc
+*.gba
+*.sav
+*.srm
+*.state
+*.zip
+*.7z
