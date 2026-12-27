@@ -18,15 +18,15 @@
 <div id="door"></div>
 <p id="note" role="status"></p>
 <input id="file" type="file" multiple aria-label="Your own game files"><input id="copy" type="file" aria-label="A copy of your saves">
-<template id="links"><small>By NizBot. Play your own .gb, .gbc, .gba, .nes and .sms files, also from a .zip, with keys made for thumbs.
+<template id="links"><small>By NizBot. Play your own .gb, .gbc, .gba, .nes, .sms, .md and .gen files, also from a .zip, with keys made for thumbs.
   The files are read in this browser and sent nowhere. No game comes with this page: use only games you own and may copy.
   Free software, GPL-3.0-or-later, no warranty: <a href="LICENSE">license</a>, <a href="README.md">read me and source</a>.
-  Runs on EmulatorJS (GPL-3.0) with the cores mGBA (MPL-2.0), Nestopia and SMS Plus GX (both GPL-2.0-or-later): <a href="THIRD-PARTY.md">all parts and their source</a>.</small></template>
+  Runs on EmulatorJS (GPL-3.0) with the cores mGBA (MPL-2.0), Nestopia and SMS Plus GX (both GPL-2.0-or-later) and ClownMDEmu (AGPL-3.0): <a href="THIRD-PARTY.md">all parts and their source</a>.</small></template>
 <div id="player"><div id="game"></div></div>
 <script>
   // EmulatorJS looks for updates on its own server when it runs on localhost; this page asks nobody. And its menu may only
   // offer the cores that are here.
-  document.addEventListener("load", () => { if (typeof EmulatorJS === "function") Object.assign(EmulatorJS.prototype, { checkForUpdates() {}, getCores: () => ({ gba: ["mgba"], nes: ["nestopia"], segaMS: ["smsplus"] }) }); }, true);
+  document.addEventListener("load", () => { if (typeof EmulatorJS === "function") Object.assign(EmulatorJS.prototype, { checkForUpdates() {}, getCores: () => ({ gba: ["mgba"], nes: ["nestopia"], segaMS: ["smsplus"], segaMD: ["clownmdemu"] }) }); }, true);
   // a browser may refuse to keep the screen awake; the core does not expect a no, and nothing depends on it
   addEventListener("unhandledrejection", ev => { if (ev.reason && ev.reason.name === "NotAllowedError" && /wake lock/i.test(ev.reason.message)) ev.preventDefault(); });
 </script>

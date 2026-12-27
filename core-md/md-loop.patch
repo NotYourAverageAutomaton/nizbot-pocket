@@ -1,0 +1,102 @@
+diff --git a/source/interpreter/clown68000.c b/source/interpreter/clown68000.c
+index 1299795..7c7005f 100644
+--- a/source/interpreter/clown68000.c
++++ b/source/interpreter/clown68000.c
+@@ -2412,41 +2412,16 @@ void Clown68000_Interrupt(Clown68000_State *state, cc_u16f level)
+ 	state->pending_interrupt = level;
+ }
+ 
+-cc_u32f Clown68000_DoCycles(Clown68000_State *state, const Clown68000_ReadWriteCallbacks *callbacks, const cc_u32f cycles_to_do)
++/* The loop is a function of its own: in WebAssembly every call made by a function that contains 'setjmp' goes through JavaScript,
++	and that took a third of the time. */
++#if defined(__GNUC__)
++__attribute__((noinline))
++#endif
++static void RunInstructions(Stuff* const stuff_pointer, const cc_u32f cycles_to_do)
+ {
+-	Stuff stuff;
+-
+-	if (state->halted)
+-		return cycles_to_do;
+-
+-	/* Initialise closure and exception stuff. */
+-	stuff.state = state;
+-	stuff.callbacks = callbacks;
+-	stuff.cycles_left_in_instruction = 0;
+-	stuff.cycles_done = 0;
+-	stuff.terminate_early = cc_false;
+-
+-	/* Normally, this would go in the instruction loop, but we want to call this as rarely
+-		as possible (for efficiency's sake), so we call it outside the loop instead. */
+-	switch (clown68000_setjmp(stuff.exception.context))
+-	{
+-		default:
+-			CC_UNREACHABLE;
+-			/* Fallthrough */
+-		case 0:
+-			break;
+-
+-		case 1:
+-			/* Group 0 exception. */
+-			/* Handled elsewhere. */
+-			break;
+-
+-		case 2:
+-			/* Group 1/2 exception. */
+-			state->program_counter = stuff.starting_program_counter;
+-			DoInterrupt(&stuff, stuff.exception.vector_offset);
+-			break;
+-	}
++#define stuff (*stuff_pointer)
++	Clown68000_State* const state = stuff.state;
++	const Clown68000_ReadWriteCallbacks* const callbacks = stuff.callbacks;
+ 
+ 	while ((stuff.cycles_done += stuff.cycles_left_in_instruction) < cycles_to_do && !stuff.terminate_early)
+ 	{
+@@ -2498,6 +2473,46 @@ cc_u32f Clown68000_DoCycles(Clown68000_State *state, const Clown68000_ReadWriteC
+ 			callbacks->interrupt_acknowledge_callback(callbacks->user_data);
+ 		}
+ 	}
++#undef stuff
++}
++
++cc_u32f Clown68000_DoCycles(Clown68000_State *state, const Clown68000_ReadWriteCallbacks *callbacks, const cc_u32f cycles_to_do)
++{
++	Stuff stuff;
++
++	if (state->halted)
++		return cycles_to_do;
++
++	/* Initialise closure and exception stuff. */
++	stuff.state = state;
++	stuff.callbacks = callbacks;
++	stuff.cycles_left_in_instruction = 0;
++	stuff.cycles_done = 0;
++	stuff.terminate_early = cc_false;
++
++	/* Normally, this would go in the instruction loop, but we want to call this as rarely
++		as possible (for efficiency's sake), so we call it outside the loop instead. */
++	switch (clown68000_setjmp(stuff.exception.context))
++	{
++		default:
++			CC_UNREACHABLE;
++			/* Fallthrough */
++		case 0:
++			break;
++
++		case 1:
++			/* Group 0 exception. */
++			/* Handled elsewhere. */
++			break;
++
++		case 2:
++			/* Group 1/2 exception. */
++			state->program_counter = stuff.starting_program_counter;
++			DoInterrupt(&stuff, stuff.exception.vector_offset);
++			break;
++	}
++
++	RunInstructions(&stuff, cycles_to_do);
+ 
+ 	return stuff.cycles_done;
+ }
