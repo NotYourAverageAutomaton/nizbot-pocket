@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Writes a tiny home-made .nes test cartridge (40 KB) for the touch layer. Every byte comes from this file.
-SPDX-License-Identifier: GPL-3.0-or-later      usage: python3 make_test_nes.py test.nes
+SPDX-License-Identifier: GPL-3.0-or-later      usage: python3 make_test_nes.py test.nes [edge]
+With "edge" the whole picture is white and the outer left column switched off, as many games do: a black strip shows if it is not cut.
 It is not a game: the cross moves a square, A beeps and counts in the cartridge save, B inverts the screen.
 For automatic tests, memory from 0300 reads as in make_test_rom.py: 'N','Z','B','T', keys held now, A count, frame counter,
 bits held at any time since power on; 0310 and 0311 are the square. Key bits: right 1, left 2, up 4, down 8, A 16, B 32,
 select 64, start 128."""
 import pathlib, re, sys
+EDGE = "edge" in sys.argv[2:]
 font = re.search(r"^FONT = \{.*?\n\s*\"E\".*?\}", pathlib.Path(__file__).with_name("make_test_rom.py").read_text(), re.S | re.M).group()
 exec(font)                                                             # the same letters as the other cartridge
 TILES, TEXT = [" ", "N", "I", "Z", "B", "O", "T", "E", "S"], "NIZBOT TEST"
@@ -35,8 +37,10 @@ st(0x310, 120); st(0x311, 120)
 ld(0x6001); b(0xC9, 0x5A); br(0xF0, "saved")                           # first power on: count = 0
 st(0x6000, 0); st(0x6001, 0x5A)
 label("saved")
-st(0x2006, 0x20); st(0x2006, 0); lda(0); b(0xA0, 4, 0xA2, 0)           # empty background, 1 KB
+st(0x2006, 0x20); st(0x2006, 0); lda(9 if EDGE else 0); b(0xA0, 4, 0xA2, 0)           # empty background, 1 KB
 label("bg"); b(0x8D, 7, 0x20, 0xE8); br(0xD0, "bg"); b(0x88); br(0xD0, "bg")
+if EDGE:                                                               # one color for the whole picture
+    st(0x2006, 0x23); st(0x2006, 0xC0); lda(0); b(0xA2, 64); label("one"); b(0x8D, 7, 0x20, 0xCA); br(0xD0, "one")
 st(0x2006, 0x21); st(0x2006, 0x2A); b(0xA2, 0)                         # the words
 label("tx"); ab(0xBD, "text"); st(0x2007); b(0xE8, 0xE0, len(TEXT)); br(0xD0, "tx")
 st(0x4015, 1); st(0x2000, 0x80)
@@ -60,7 +64,7 @@ ld(0x311); st(0x200); st(0x201, 9); st(0x202, 0); ld(0x310); st(0x203)
 b(0xA2, 0x0F, 0xA0, 0x30); ld(0x304); b(0x29, 0x20); br(0xF0, "pal"); b(0xA2, 0x30, 0xA0, 0x0F)       # B held: black and white swap
 label("pal"); st(0x2006, 0x3F); st(0x2006, 0); b(0x8E, 7, 0x20); b(*[0x8C, 7, 0x20] * 3)
 st(0x2006, 0x3F); st(0x2006, 0x10); b(0x8E, 7, 0x20); b(*[0x8C, 7, 0x20] * 3)
-lda(0); st(0x2005); st(0x2005); st(0x2000, 0x80); st(0x2001, 0x1E)
+lda(0); st(0x2005); st(0x2005); st(0x2000, 0x80); st(0x2001, 0x1C if EDGE else 0x1E)
 label("irq"); b(0x40)
 label("bits"); b(16, 32, 64, 128, 4, 8, 2, 1)
 label("text"); b(*[TILES.index(c) for c in TEXT])
