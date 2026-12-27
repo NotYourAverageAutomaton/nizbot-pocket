@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """NizBot Pocket: put the whole player together. SPDX-License-Identifier: GPL-3.0-or-later
    python3 make_app.py [folder]     (default: app)
-Fetches EmulatorJS 4.2.3 and its cores mGBA and Nestopia from npm, checks all three against the sums below, and writes a folder that any
-https server can hand out as it is. A phone can then put it on its home screen, and it also starts without a network.
+Fetches EmulatorJS 4.2.3 and its cores mGBA and Nestopia from npm, checks all three against the sums below, adds our own
+build of SMS Plus GX (folder core-sms, with its recipe), and writes a folder that any https server can hand out as it is. A phone can then put it on its home screen, and it also starts without a network.
 Left out on purpose: the unrar part (not free software), its zip reader (nizbot-open.js does that), its other cores, threads, translations nobody asked for."""
 import hashlib, io, json, pathlib, shutil, sys, tarfile, urllib.request
 HERE = pathlib.Path(__file__).resolve().parent
@@ -10,7 +10,8 @@ NPM = "https://registry.npmjs.org/@emulatorjs/"
 GET = {"emulatorjs": "8033a18a3398cae5efd7a4c12a633b10672435977290959633d671365b589639",
        "core-mgba": "9ea664b4f998f6304a49c31a427206e2c12a3c1aa3652765ec5aa6db42cad529",
        "core-nestopia": "823518f6be429bfc4d879abeea311f2900a4aa8198cb9ddfd7b95005cf102dd8"}
-OWN = ["index.html", "nizbot-touch.js", "nizbot-open.js", "nizbot-touch.css", "app.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "LICENSE", "README.md", "THIRD-PARTY.md", "LICENSE-MPL-2.0", "LICENSE-MIT"]
+OWN = ["index.html", "nizbot-touch.js", "nizbot-open.js", "nizbot-store.js", "nizbot-words.js", "nizbot-keep.js", "nizbot-door.js", "nizbot-door.css", "first.png", "nizbot-touch.css", "app.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "LICENSE", "README.md", "THIRD-PARTY.md", "LICENSE-MPL-2.0", "LICENSE-MIT", "LICENSE-BSD-3-Clause"]
+SMS = {"smsplus-wasm.data": "7879304e59053daab6d2eb466516068d021859c2733c8945879c074436fe5ca4", "smsplus-legacy-wasm.data": "1030897990a46ec4b8d3557b1274f77d86cc18c32f41b09873594b4d80e8f1b9"}      # built by core-sms/build.sh
 SRC = ["emulator.css", "loader.js", "version.json"] + ["src/" + n for n in ("emulator.js", "GameManager.js", "compression.js",
        "gamepad.js", "nipplejs.js", "shaders.js", "socket.io.min.js", "storage.js")] + ["compression/extract7z.js"]
 
@@ -29,6 +30,10 @@ def main():
         want += [(core, "package/" + f, "emulatorjs/data/cores/" + f) for f in (f"{name}-wasm.data", f"{name}-legacy-wasm.data", f"reports/{name}.json")]
     files = {to: tar.extractfile(name).read() for tar, name, to in want}
     files.update({n: (HERE / n).read_bytes() for n in OWN})
+    for n, pin in SMS.items():
+        files["emulatorjs/data/cores/" + n] = data = (HERE / "core-sms" / n).read_bytes()
+        if hashlib.sha256(data).hexdigest() != pin: sys.exit(f"STOP: core-sms/{n} is not the file this script was written for. Nothing was written.")
+    files["emulatorjs/data/cores/reports/smsplus.json"] = json.dumps({"core": "smsplus", "buildStart": SMS["smsplus-wasm.data"][:12], "options": {}}).encode()
     stamp = hashlib.sha256(b"".join(k.encode() + hashlib.sha256(files[k]).digest() for k in sorted(files))).hexdigest()[:12]
     sw = (HERE / "sw.js").read_text().replace('"@STAMP@"', json.dumps(stamp)).replace('["@FILES@"]', json.dumps(["./"] + sorted(set(files) - {"index.html"})))
     files["sw.js"] = sw.encode()

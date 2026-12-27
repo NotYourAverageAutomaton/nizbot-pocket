@@ -28,6 +28,7 @@ async function t(what, name, data, want, pick = () => { throw new Error("asked")
 const nes = ["a.nes", "nes", NES], gb = ["a.gb", "gb", GB];
 await t("plain gb", "a.gb", GB, gb); await t("plain nes", "a.nes", NES, nes); await t("capital", "A.GBC", GB, ["A.GBC", "gb", GB]);
 await t("plain gba", "a.gba", GBA, ["a.gba", "gba", GBA]); await t("gba without its mark", "a.gba", new Uint8Array(65536), /damaged or not a game/); await t("zip gba", "x.zip", await zip([["a.gba", GBA]]), ["a.gba", "gba", GBA]);
+await t("plain sms", "a.sms", GB, ["a.sms", "sms", GB]); await t("sms too small", "a.sms", new Uint8Array(4000), /damaged or not a game/); await t("zip sms", "x.zip", await zip([["d/a.sms", GB]]), ["a.sms", "sms", GB]);
 await t("zip nes", "x.zip", await zip([["a.nes", NES]]), nes); await t("zip gb stored", "x.zip", await zip([["a.gb", GB, { method: 0 }]]), gb);
 await t("folder, read me, Mac shadow", "x.zip", await zip([["d/", new Uint8Array()], ["d/read.txt", enc.encode("hi")], ["__MACOSX/d/a.nes", GB], ["d/a.nes", NES]]), nes);
 await t("zip note at the end", "x.zip", await zip([["a.nes", NES]], { note: "hello PK\x05\x06 there, this is a longer note" }), nes);

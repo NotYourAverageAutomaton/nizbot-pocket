@@ -1,0 +1,111 @@
+--- x/Makefile.common
++++ x/Makefile.common
+@@ -10,6 +10,9 @@
+ 
+ ifeq ($(SOUND_ENGINE), crabemu_sn76489)
+ SOURCES_C         += $(SOURCE_DIR)/sound/crabemu_sn76489/sn76489.c
++else ifeq ($(SOUND_ENGINE), mame_sn76489)
++CFLAGS            += -DMAME_PSG
++SOURCES_C         += $(SOURCE_DIR)/sound/mame_sn76489/sn76489.c
+ else
+ CFLAGS            += -DMAXIM_PSG
+ SOURCES_C         += $(SOURCE_DIR)/sound/maxim_sn76489/sn76489.c
+--- x/Makefile.libretro
++++ x/Makefile.libretro
+@@ -40,7 +40,7 @@
+ # Possible choices :
+ # crabemu_sn76489 - (less accurate, GPLv2),
+ # maxim_sn76489   - (somewhat problematic license but good accuracy)
+-SOUND_ENGINE = maxim_sn76489
++SOUND_ENGINE = mame_sn76489
+ 
+ ZIP_SUPPORT = 0
+ 
+--- x/source/ports/libretro/smsplus_libretro.c
++++ x/source/ports/libretro/smsplus_libretro.c
+@@ -59,7 +59,9 @@
+ 
+ extern uint32_t load_rom_mem(const char *, size_t);
+ 
+-#ifndef MAXIM_PSG
++#ifdef MAME_PSG
++#define psg_sn PSG      /* the state of the chip that really sounds goes into save states */
++#elif !defined(MAXIM_PSG)
+ extern sn76489_t psg_sn;
+ #endif
+ 
+--- x/source/sound/mame_sn76489/sn76489.c
++++ x/source/sound/mame_sn76489/sn76489.c
+@@ -283,7 +283,9 @@
+ 
+ 	PSG.m_ready_state = 1;
+ 	
+-	PSG.m_clocks_per_sample = (clock) / 16.0f / (sample_rate);
++	PSG.m_whitenoise_tap1 = PSG.m_noisetap1;	/* set above, but read under this name */
++	PSG.m_whitenoise_tap2 = PSG.m_noisetap2;
++	PSG.m_clocks_per_sample = (int32_t)((double)clock * 4096.0 / 16.0 / sample_rate + 0.5);	/* counts in 1/4096: whole clocks were 1.4 % flat */
+ }
+ 
+ void SN76489_GGStereoWrite(uint8_t st)
+@@ -375,7 +377,7 @@
+ {
+ 	int i;
+ 	int16_t *lbuffer = outputs[0];
+-	int16_t *rbuffer = (PSG.m_stereo)? outputs[1] : outputs[0];
++	int16_t *rbuffer = outputs[1];
+ 
+ 	int16_t out = 0;
+ 	int16_t out2 = 0;
+@@ -397,10 +399,16 @@
+ 			for (i = 0; i < 3; i++)
+ 			{
+ 				PSG.m_count[i]-= PSG.m_clocks_per_sample;
+-				if (PSG.m_count[i] <= 0)
++				if (PSG.m_period[i] <= 1)	/* too high to hear: stands still, games play samples through the volume */
++				{
++					PSG.m_output[i] = 1;
++					PSG.m_count[i] = 0;
++				}
++				else if (PSG.m_count[i] <= 0)
+ 				{
+ 					PSG.m_output[i] ^= 1;
+-					PSG.m_count[i] = PSG.m_period[i];
++					PSG.m_count[i] += PSG.m_period[i] << 12;
++					if (PSG.m_count[i] <= 0) PSG.m_count[i] = PSG.m_period[i] << 12;
+ 				}
+ 			}
+ 
+@@ -422,7 +430,8 @@
+ 				}
+ 				PSG.m_output[3] = PSG.m_RNG & 1;
+ 
+-				PSG.m_count[3] = PSG.m_period[3];
++				PSG.m_count[3] += PSG.m_period[3] << 12;
++				if (PSG.m_count[3] <= 0) PSG.m_count[3] = PSG.m_period[3] << 12;
+ 			}
+ 		//}
+ 		
+@@ -446,10 +455,11 @@
+ 				+((PSG.m_output[3]!=0)? PSG.m_volume[3]:0);
+ 		}
+ 
++		if (!PSG.m_stereo) out2 = out;	/* one voice, both ears */
+ 		if (PSG.m_negate) { out = -out; out2 = -out2; }
+ 
+ 		*(lbuffer++) = out;
+-		if (PSG.m_stereo) *(rbuffer++) = out2;
++		*(rbuffer++) = out2;
+ 		samples--;
+ 	}
+ }
+--- x/source/sound/mame_sn76489/sn76489.h
++++ x/source/sound/mame_sn76489/sn76489.h
+@@ -41,7 +41,7 @@
+ 
+ extern void SN76489_Init(uint32_t machine, uint32_t clock, uint32_t sample_rate);
+ extern void SN76489_GGStereoWrite(uint8_t st);
+-extern void SN76489_write(uint8_t data);
++extern void SN76489_Write(uint8_t data);
+ 
+ 
+ extern void SN76489_Update(int16_t** outputs, int samples);
