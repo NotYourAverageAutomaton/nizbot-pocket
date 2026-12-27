@@ -10,7 +10,7 @@ NPM = "https://registry.npmjs.org/@emulatorjs/"
 GET = {"emulatorjs": "8033a18a3398cae5efd7a4c12a633b10672435977290959633d671365b589639",
        "core-mgba": "9ea664b4f998f6304a49c31a427206e2c12a3c1aa3652765ec5aa6db42cad529",
        "core-nestopia": "823518f6be429bfc4d879abeea311f2900a4aa8198cb9ddfd7b95005cf102dd8"}
-OWN = ["index.html", "nizbot-touch.js", "nizbot-open.js", "nizbot-store.js", "nizbot-words.js", "nizbot-keep.js", "nizbot-door.js", "nizbot-door.css", "first.png", "nizbot-touch.css", "app.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "LICENSE", "README.md", "THIRD-PARTY.md", "LICENSE-MPL-2.0", "LICENSE-MIT", "LICENSE-BSD-3-Clause"]
+OWN = ["index.html", "nizbot-touch.js", "nizbot-open.js", "nizbot-store.js", "nizbot-words.js", "nizbot-keep.js", "nizbot-door.js", "nizbot-door.css", "nizbot-case.css", "nizbot-look-robot.css", "nizbot-look-glass.css", "nizbot-look-brass.css", "nizbot-look-walnut.css", "first.png", "look-robot.webp", "look-glass.webp", "look-brass.webp", "look-walnut.webp", "nizbot-touch.css", "app.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "LICENSE", "README.md", "THIRD-PARTY.md", "LICENSE-MPL-2.0", "LICENSE-MIT", "LICENSE-BSD-3-Clause"]
 SMS = {"smsplus-wasm.data": "7879304e59053daab6d2eb466516068d021859c2733c8945879c074436fe5ca4", "smsplus-legacy-wasm.data": "1030897990a46ec4b8d3557b1274f77d86cc18c32f41b09873594b4d80e8f1b9"}      # built by core-sms/build.sh
 SRC = ["emulator.css", "loader.js", "version.json"] + ["src/" + n for n in ("emulator.js", "GameManager.js", "compression.js",
        "gamepad.js", "nipplejs.js", "shaders.js", "socket.io.min.js", "storage.js")] + ["compression/extract7z.js"]
