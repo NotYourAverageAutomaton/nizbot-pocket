@@ -24,7 +24,9 @@ async function fill(engines) {
   await Promise.all(engines ? [some()] : [some(), some(), some()]); if (failed) throw failed;                // the next visit goes on from here
 }
 addEventListener("install", ev => ev.waitUntil(fill(false).then(stores).then(all => { if (all.some(n => EARLY.includes(n))) skipWaiting(); })));
-addEventListener("message", ev => { if (ev.data === "now") skipWaiting(); if (ev.data === "rest") ev.waitUntil(rest()); });         // "now" only when the player has tapped "Tap to use it"
+/* The browser changes to a new version only when this one has nothing left to do. So work that can wait is let go when the page says "stop". */
+let halt; const halted = new Promise(r => { halt = r; }), later = work => Promise.race([work, halted]);
+addEventListener("message", ev => { if (ev.data === "now") skipWaiting(); if (ev.data === "stop") halt(); if (ev.data === "rest") ev.waitUntil(later(rest())); });         // "now" only when the player has tapped "Tap to use it"
 
 /* A page that is open while this one takes over, perhaps in the middle of a game, goes on with the files of its own version until it is closed.
    Its store is the oldest one: whoever takes over clears away all others. */
@@ -47,6 +49,6 @@ async function answer(ev) {
 }
 addEventListener("fetch", ev => {
   if (ev.request.method !== "GET" || !ev.request.url.startsWith(registration.scope)) return;
-  if (ev.request.mode === "navigate") ev.waitUntil(new Promise(r => setTimeout(r, 3000)).then(tidy).then(rest));      // by then the page before this one is gone
+  if (ev.request.mode === "navigate") ev.waitUntil(later(new Promise(r => setTimeout(r, 3000)).then(tidy).then(rest)));      // by then the page before this one is gone
   ev.respondWith(answer(ev));
 });
