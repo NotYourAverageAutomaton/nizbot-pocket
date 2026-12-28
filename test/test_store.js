@@ -25,6 +25,12 @@ o = await S.oldSave("My game.gb"); await S.adopt(b.id, "gb", o); ok(".gb and .gb
 const g = await G(a.id), m = bytes(23, 700); ok("no moment yet", await S.moment(g) === null); await S.leave(g, m, bytes(2, 90)); ok("Continue finds the moment and the picture", eq(await S.moment(g), m) && eq(await S.picture(a.id), bytes(2, 90))); ok("last played comes first", (await S.games())[0].id === a.id);
 await cart(`/data/saves/Nestopia/${a.id}.srm`, bytes(29, 8192)); ok("the save has moved on: the old moment is not used", await S.moment(g) === null); await S.leave(g, m, null); ok("a new moment counts, the old picture stays", eq(await S.moment(g), m) && eq(await S.picture(a.id), bytes(2, 90)));
 const gc = await G(c.id); await S.leave(gc, m, null); ok("a game without a save has a moment too", eq(await S.moment(gc), m)); await cart(`/data/saves/mGBA/${c.id}.srm`, bytes(31, 100)); ok("its first save makes that moment old", await S.moment(gc) === null);
+{ // the engine takes the save out of its store and puts it back a little later: the place must not count as old, neither read nor written then (Claude 33620)
+  const path = `/data/saves/mGBA/${c.id}.srm`, box = f => new Promise((y, n) => { const r = indexedDB.open("/data/saves", 21); r.onerror = n; r.onsuccess = () => { const t = r.result.transaction("FILE_DATA", "readwrite"); f(t.objectStore("FILE_DATA")); t.oncomplete = () => { r.result.close(); y(); }; }; });
+  const kept = await cart(path), hole = async ms => { await box(s => s.delete(path)); setTimeout(() => box(s => s.put(kept, path)), ms); }, rest = () => new Promise(r => setTimeout(r, 300));
+  await S.leave(gc, m, null); await hole(60); ok("the save is missing for a moment while the place is read: it still counts", eq(await S.moment(gc), m)); await rest();
+  await hole(60); await S.leave(gc, m, null); await rest(); ok("and while it is written: it is good afterwards", eq(await S.moment(gc), m));
+  await box(s => s.delete(path)); ok("really gone: the place is old, as before", await S.moment(gc) === null); await box(s => s.put(kept, path)); }
 
 // Save a copy, and back in
 const copy = new File([await S.copyOut()], "saves.zip"); ok("nothing to do when all is there", await S.copyIn(copy, () => { throw new Error("asked"); }) === 0);
