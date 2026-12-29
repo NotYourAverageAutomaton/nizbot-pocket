@@ -7,7 +7,8 @@ eq("two of one title", [...W.titles([g("a", "Moon (USA).gba"), g("b", "moon (Eur
 eq("one title, two kinds", [...W.titles([g("a", "Moon.gba"), g("b", "Moon.nes")]).values()], ["Moon .gba", "Moon .nes"]);
 const D = (...a) => new Date(...a).getTime(), now = D(2026, 11, 27, 9, 0);              // a Sunday
 for (const [what, at, want] of [["never", 0, "Not played yet"], ["this morning", D(2026, 11, 27, 0, 5), "Played today"], ["a clock that runs ahead", D(2026, 11, 28, 8), "Played today"], ["yesterday 21:00", D(2026, 11, 26, 21), "Played last night"], ["yesterday 15:00", D(2026, 11, 26, 15), "Played yesterday"], ["Friday late", D(2026, 11, 25, 23, 59), "Played on Friday"], ["six days", D(2026, 11, 21, 1), "Played on Monday"], ["seven days", D(2026, 11, 20, 23), "Played on December 20"], ["last year", D(2025, 2, 3), "Played on March 3, 2025"]]) eq(what, W.played(at, now), want);
-eq("across the change of clocks", W.played(D(2026, 2, 28, 23, 30), D(2026, 2, 29, 23, 0)), "Played last night"); eq("across a new year", W.played(D(2026, 11, 31, 22), D(2027, 0, 1, 8)), "Played last night");
+eq("across the change of clocks", W.played(D(2026, 2, 28, 23, 30), D(2026, 2, 29, 23, 0)), "Played last night"); eq("and the American one, 23 hours", W.played(D(2026, 2, 7, 23, 30), D(2026, 2, 8, 23, 0)), "Played last night"); eq("across a new year", W.played(D(2026, 11, 31, 22), D(2027, 0, 1, 8)), "Played last night");
+eq("other games, other colors", [W.hue("000001"), W.hue("0000ff"), W.hue("00ff00")], [1, 255, 120]);
 eq("color stays, and is one", [W.hue("ffffff00"), W.hue("ffffff99"), W.hue("000000"), W.hue("zz")], [W.hue("ffffff"), W.hue("ffffff"), 0, 0]);
 const ids = r => ({ now: r.now && r.now.id, rows: r.rows.map(x => [x.name, x.games.map(y => y.id).join("")]) });
 eq("nothing there", ids(W.shelves([])), { now: null, rows: [] });
