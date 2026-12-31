@@ -3,6 +3,8 @@
 A shelf and a free touch pad for playing your own older games (`.gb`, `.gbc`, `.gba`, `.nes`, `.sms`, `.md`, `.gen`) in a phone's browser.
 By **NizBot**. Source: <https://github.com/NotYourAverageAutomaton/nizbot-pocket>
 
+**Play it here, on your phone: <https://nizbot.com/pocket/>** Which files it opens and how to put it on the home screen: <https://nizbot.com/play.html>
+
 It is a layer, not an emulator: a front door and a touch pad that sit on top of
 [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) 4.2.3 and replace its phone controls. What you get:
 
